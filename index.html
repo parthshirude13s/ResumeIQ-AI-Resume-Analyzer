@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResumeIQ — AI Resume Analyzer</title>
+  <meta name="description" content="Upload your resume and get instant AI-powered feedback, scoring, and actionable suggestions to land your dream job." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body>
+
+  <!-- Ambient Background -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header id="app-header">
+    <div class="header-inner">
+      <div class="logo" id="logo">
+        <span class="logo-icon">IQ</span>
+        <span class="logo-text">Resume<span class="logo-accent">IQ</span></span>
+      </div>
+      <nav class="header-nav">
+        <a href="#upload" class="nav-link active" id="nav-upload">Analyzer</a>
+        <a href="#about" class="nav-link" id="nav-about">How It Works</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="hero" class="hero">
+    <div class="hero-content">
+      <h1 class="hero-title">
+        <span class="hero-line">AI-Powered</span>
+        <span class="hero-line hero-gradient">Resume Analysis</span>
+      </h1>
+      <p class="hero-subtitle">Upload your resume and get an instant, comprehensive analysis with actionable insights to help you stand out.</p>
+    </div>
+  </section>
+
+  <!-- Upload Section -->
+  <main id="upload-section" class="upload-section">
+    <div class="upload-card glass-card">
+      <!-- Tabs -->
+      <div class="upload-tabs">
+        <button class="upload-tab active" id="tab-upload" data-tab="upload">
+          <span class="upload-tab-icon">📄</span>
+          Upload File
+        </button>
+        <button class="upload-tab" id="tab-paste" data-tab="paste">
+          <span class="upload-tab-icon">📋</span>
+          Paste Text
+        </button>
+      </div>
+
+      <!-- Drop Zone (File Upload) -->
+      <div id="drop-zone" class="drop-zone">
+        <span class="drop-zone-icon">📎</span>
+        <p class="drop-zone-text">Drop your resume here</p>
+        <p class="drop-zone-hint">or <span id="browse-trigger">browse files</span> — PDF or TXT</p>
+        <input type="file" id="file-input" accept=".pdf,.txt" style="display:none;" />
+      </div>
+
+      <!-- File Info -->
+      <div id="file-info" class="file-info">
+        <span class="file-info-icon">📄</span>
+        <div class="file-info-details">
+          <div class="file-info-name" id="file-name">resume.pdf</div>
+          <div class="file-info-size" id="file-size">124 KB</div>
+        </div>
+        <button class="file-info-remove" id="file-remove" aria-label="Remove file">&times;</button>
+      </div>
+
+      <!-- Paste Zone -->
+      <div id="paste-zone" class="paste-zone">
+        <textarea
+          id="paste-textarea"
+          class="paste-textarea"
+          placeholder="Paste your resume text here...&#10;&#10;Include your name, contact info, work experience, education, skills, and any other relevant sections."
+        ></textarea>
+        <div class="char-count" id="char-count">0 characters</div>
+      </div>
+
+      <!-- Sample Resume -->
+      <div class="sample-resume-wrapper">
+        <button class="sample-btn" id="sample-btn">
+          <span>🧪</span> Try with a sample resume
+        </button>
+      </div>
+
+      <!-- Analyze Button -->
+      <button id="analyze-btn" class="analyze-btn" disabled>
+        <span class="btn-icon">🔍</span>
+        <span class="btn-text">Analyze Resume</span>
+        <span class="btn-loader" id="btn-loader"></span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Results Section -->
+  <section id="results" class="results-section" style="display:none;">
+    <div class="results-header">
+      <h2 class="results-title">Analysis Results</h2>
+      <div class="results-actions">
+        <button id="new-analysis-btn" class="action-btn">← New Analysis</button>
+        <button id="export-btn" class="action-btn">📥 Export Report</button>
+      </div>
+    </div>
+
+    <!-- Overall Score -->
+    <div id="score-overview" class="score-overview glass-card">
+      <div class="score-ring-container">
+        <svg class="score-ring-svg" viewBox="0 0 180 180">
+          <defs>
+            <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff" />
+              <stop offset="50%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <circle class="score-ring-bg" cx="90" cy="90" r="80" />
+          <circle id="score-ring-progress" class="score-ring-progress" cx="90" cy="90" r="80" />
+        </svg>
+        <div class="score-ring-label">
+          <span class="score-value" id="score-value">0</span>
+          <span class="score-label">Overall</span>
+        </div>
+      </div>
+      <div class="score-summary">
+        <div class="score-grade">
+          <span class="score-grade-text" id="score-grade">Analyzing...</span>
+        </div>
+        <p class="score-description" id="score-description">Your resume analysis is being prepared.</p>
+        <div class="score-quick-stats" id="score-quick-stats"></div>
+      </div>
+    </div>
+
+    <!-- Category Cards -->
+    <div id="categories-grid" class="categories-grid"></div>
+
+    <!-- Suggestions -->
+    <div class="suggestions-section">
+      <h3 class="section-title">
+        <span class="section-title-icon">💡</span>
+        Improvement Suggestions
+      </h3>
+      <div id="suggestions-list" class="suggestions-list"></div>
+    </div>
+
+    <!-- Keywords -->
+    <div class="keywords-section">
+      <h3 class="section-title">
+        <span class="section-title-icon">🔑</span>
+        Keyword Analysis
+      </h3>
+      <div class="keywords-grid">
+        <div class="keywords-panel glass-card">
+          <div class="keywords-panel-title">
+            <span>✅</span> Detected Keywords
+          </div>
+          <div id="keywords-found" class="keywords-list"></div>
+        </div>
+        <div class="keywords-panel glass-card">
+          <div class="keywords-panel-title">
+            <span>⚠️</span> Consider Adding
+          </div>
+          <div id="keywords-missing" class="keywords-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
