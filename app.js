@@ -260,18 +260,89 @@ async function processFile(file) {
 }
 
 async function extractPDFText(file) {
-  if (typeof pdfjsLib === 'undefined') {
-    throw new Error('PDF.js not loaded');
-  }
   const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  let text = '';
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const pageText = content.items.map(item => item.str).join(' ');
-    text += pageText + '\n';
+
+  // Try PDF.js first if available
+  if (typeof pdfjsLib !== 'undefined') {
+    try {
+      if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        try {
+          const workerUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const blob = new Blob([`importScripts("${workerUrl}");`], { type: 'text/javascript' });
+          pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+        } catch (e) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+      }
+
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(' ');
+        text += pageText + '\n';
+      }
+      if (text.trim().length > 10) {
+        return text;
+      }
+    } catch (err) {
+      console.warn('PDF.js extraction failed or blocked in file:// context. Attempting fallback parser...', err);
+    }
   }
+
+  // Fallback PDF text stream parser (works offline and in file:// without worker restrictions)
+  const fallbackText = fallbackExtractPDFText(arrayBuffer);
+  if (fallbackText.trim().length > 10) {
+    return fallbackText;
+  }
+
+  throw new Error('Could not extract readable text from PDF.');
+}
+
+function fallbackExtractPDFText(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const chunkSize = 8192;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+
+  const textPieces = [];
+
+  // Match parenthesized text literals in PDF operators e.g. (Text) Tj or [(Text1) (Text2)] TJ
+  const tjRegex = /\(([^)]+)\)\s*(?:Tj|TJ|'|")/g;
+  let match;
+  while ((match = tjRegex.exec(binary)) !== null) {
+    if (match[1]) {
+      let decoded = match[1]
+        .replace(/\\([()])/g, '$1')
+        .replace(/\\r/g, ' ')
+        .replace(/\\n/g, ' ')
+        .replace(/\\t/g, ' ');
+      textPieces.push(decoded);
+    }
+  }
+
+  // If Tj matching extracted less than 30 chars, search inside BT ... ET text blocks
+  if (textPieces.join(' ').trim().length < 30) {
+    const btBlocks = binary.match(/BT[\s\S]*?ET/g) || [];
+    for (const block of btBlocks) {
+      const strings = block.match(/\(([^)]+)\)/g) || [];
+      for (const s of strings) {
+        if (s.length > 2) {
+          textPieces.push(s.slice(1, -1).replace(/\\([()])/g, '$1'));
+        }
+      }
+    }
+  }
+
+  let text = textPieces.join(' ')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   return text;
 }
 
